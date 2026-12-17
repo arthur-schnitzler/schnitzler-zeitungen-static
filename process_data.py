@@ -12,6 +12,8 @@ from utils import get_id_and_title, gsheet_to_df, process_pmb_ids
 
 
 print("data crunching")
+with open("project.json", "r", encoding="utf-8") as f:
+    image_base_url = json.load(f)["image_base_url"].rstrip("/")
 sheet_id = "1FyPgOydzc95Pk-2e9qj3xNevg9ZbcwaMZEglepdrVBk"
 
 df = gsheet_to_df(sheet_id)
@@ -65,9 +67,10 @@ for doc_i, x in tqdm(enumerate(files), total=len(files)):
         page = {}
         page["page_nr"] = i
         page["page_id"] = tail.replace(".xml", "")
-        page["transkribus_image_url"] = doc.tree.xpath(
-            ".//page:TranskribusMetadata/@imgUrl", namespaces=nsmap
-        )[0]
+        # Bilder liegen auf Cloudflare R2, benannt nach der page_id
+        # (siehe make_image_concordance.py und make_image_derivatives.py)
+        page["image_url"] = f'{image_base_url}/view/{page["page_id"]}.jpg'
+        page["thumb_url"] = f'{image_base_url}/thumb/{page["page_id"]}.jpg'
         try:
             page["next_page"] = os.path.split(pages[i])[-1].replace(".xml", "")
         except IndexError:
