@@ -3,6 +3,7 @@ import os
 import pickle
 import json
 
+import pandas as pd
 from acdh_xml_pyutils.xml import NSMAP as nsmap
 from acdh_tei_pyutils.tei import TeiReader
 from acdh_tei_pyutils.utils import extract_fulltext
@@ -54,9 +55,11 @@ for doc_i, x in tqdm(enumerate(files), total=len(files)):
         item["metadata"] = {}
         print(f'no match for doc {x} with {item["transkribus_id"]}')
     if item["metadata"]:
-        md = item["metadata"]
+        # leere Zellen (NaN) durch "" ersetzen; nicht im fertigen Titel nach "nan"
+        # suchen, sonst wird aus "Lieutenant" "Lieutet"
+        md = {k: "" if pd.isna(v) else v for k, v in item["metadata"].items()}
         quote = f'{md["Mappe"]}, {md["Mappentitel"]} {md["Ordner"]}, {md["Unterordner2"]}, {md["Inhalt"]}'
-        item["quote"] = quote.replace("nan", "").replace(" ,", ","). replace(",,", ",")
+        item["quote"] = quote.replace(" ,", ","). replace(",,", ",")
         print(item["quote"])
         item["pmb_tuples"] = process_pmb_ids(item["metadata"]["PMB"])
     pages = sorted(glob.glob(f"{heads}/page/*.xml"))
